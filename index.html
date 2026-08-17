@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Consola RX · Calculadora de Técnica Radiográfica</title>
+<meta name="description" content="Calculadora educativa de técnica radiográfica: kVp, mA, tiempo y DFP por región anatómica y hábito del paciente.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#080B14">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Consola RX">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080B14;
+  --bg-2:#0C1220;
+  --surface:#111927;
+  --surface-2:#161F30;
+  --border:rgba(255,255,255,0.08);
+  --border-strong:rgba(255,255,255,0.16);
+  --text:#E8ECF4;
+  --text-muted:#8792A8;
+  --text-dim:#5B6478;
+  --accent:#FF8A3D;
+  --accent-dim:rgba(255,138,61,0.14);
+  --accent-2:#4FD1C5;
+  --accent-2-dim:rgba(79,209,197,0.14);
+  --warn:#F2C94C;
+  --warn-dim:rgba(242,201,76,0.14);
+  --danger:#FF6B6B;
+  --font-display:'Instrument Serif', serif;
+  --font-body:'Inter', -apple-system, sans-serif;
+  --font-mono:'JetBrains Mono', monospace;
+}
+
+*{box-sizing:border-box; margin:0; padding:0;}
+
+body{
+  background:
+    radial-gradient(ellipse 900px 500px at 15% -10%, rgba(255,138,61,0.08), transparent 60%),
+    radial-gradient(ellipse 700px 500px at 100% 10%, rgba(79,209,197,0.06), transparent 60%),
+    var(--bg);
+  color:var(--text);
+  font-family:var(--font-body);
+  min-height:100vh;
+  padding:32px 20px 60px;
+  line-height:1.5;
+}
+
+.wrap{max-width:1080px; margin:0 auto;}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-end;
+  gap:24px;
+  flex-wrap:wrap;
+  margin-bottom:36px;
+  padding-bottom:24px;
+  border-bottom:1px solid var(--border);
+}
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:11px;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  color:var(--accent);
+  margin-bottom:10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.eyebrow::before{
+  content:'';
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1;} 50%{opacity:0.35;}}
+h1{
+  font-family:var(--font-display);
+  font-size:42px;
+  font-weight:400;
+  line-height:1.05;
+  letter-spacing:-0.01em;
+}
+h1 em{color:var(--accent); font-style:italic;}
+.tagline{
+  color:var(--text-muted);
+  font-size:14.5px;
+  max-width:360px;
+  text-align:right;
+}
+@media (max-width:640px){
+  .tagline{text-align:left; max-width:100%;}
+  h1{font-size:32px;}
+}
+
+.install-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:var(--surface);
+  border:1px solid var(--border-strong);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-weight:600;
+  font-size:13px;
+  padding:9px 16px;
+  border-radius:20px;
+  cursor:pointer;
+  margin:-14px 0 26px;
+  transition:border-color .15s, background .15s;
+}
+.install-btn:hover{border-color:var(--accent); background:var(--accent-dim);}
+.install-dot{
+  width:6px; height:6px; border-radius:50%;
+  background:var(--accent);
+  box-shadow:0 0 8px var(--accent);
+  animation:pulse 2s ease-in-out infinite;
+}
+.installed-tag{
+  font-family:var(--font-mono);
+  font-size:11.5px;
+  color:var(--accent-2);
+  margin:-14px 0 26px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1.25fr;
+  gap:20px;
+  align-items:start;
+}
+@media (max-width:860px){
+  .grid{grid-template-columns:1fr;}
+}
+
+.panel{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:26px;
+}
+.panel-label{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:0.14em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin-bottom:18px;
+}
+
+.field{margin-bottom:18px;}
+.field label{
+  display:block;
+  font-size:12.5px;
+  font-weight:600;
+  color:var(--text-muted);
+  margin-bottom:7px;
+}
+select, input[type=number]{
+  width:100%;
+  background:var(--surface-2);
+  border:1px solid var(--border-strong);
+  color:var(--text);
+  font-family:var(--font-body);
+  font-size:14.5px;
+  padding:11px 13px;
+  border-radius:8px;
+  appearance:none;
+  outline:none;
+  transition:border-color .15s;
+}
+select{
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%238792A8' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:right 14px center;
+  padding-right:34px;
+}
+select:focus, input:focus{border-color:var(--accent);}
+.hint{font-size:11.5px; color:var(--text-dim); margin-top:6px;}
+
+button.generate{
+  width:100%;
+  margin-top:6px;
+  background:var(--accent);
+  color:#1A0F05;
+  font-family:var(--font-body);
+  font-weight:700;
+  font-size:14.5px;
+  border:none;
+  border-radius:9px;
+  padding:14px;
+  cursor:pointer;
+  letter-spacing:0.01em;
+  transition:transform .1s, box-shadow .2s;
+}
+button.generate:hover{box-shadow:0 4px 24px rgba(255,138,61,0.35);}
+button.generate:active{transform:scale(0.98);}
+
+.console{
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.012) 0px, rgba(255,255,255,0.012) 1px, transparent 1px, transparent 3px),
+    var(--bg-2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:26px;
+  position:relative;
+  overflow:hidden;
+}
+.console::before{
+  content:'';
+  position:absolute; inset:0;
+  background:radial-gradient(ellipse 400px 200px at 50% 0%, rgba(255,138,61,0.07), transparent 70%);
+  pointer-events:none;
+}
+.console-head{
+  display:flex; justify-content:space-between; align-items:center;
+  margin-bottom:20px;
+}
+.status-tag{
+  font-family:var(--font-mono);
+  font-size:10.5px;
+  letter-spacing:0.12em;
+  padding:4px 10px;
+  border-radius:20px;
+  border:1px solid var(--border-strong);
+  color:var(--text-dim);
+  transition:all .3s;
+}
+.status-tag.live{
+  color:var(--accent);
+  border-color:rgba(255,138,61,0.4);
+  background:var(--accent-dim);
+}
+.status-tag.breathing{
+  color:var(--warn);
+  border-color:rgba(242,201,76,0.4);
+  background:var(--warn-dim);
+}
+
+.readouts{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:10px;
+  margin-bottom:14px;
+}
+@media (max-width:480px){
+  .readouts{grid-template-columns:repeat(2, 1fr);}
+}
+.readout{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:14px 15px;
+  position:relative;
+}
+.readout .k{
+  font-family:var(--font-mono);
+  font-size:9.5px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin-bottom:6px;
+}
+.readout .v{
+  font-family:var(--font-mono);
+  font-size:23px;
+  font-weight:700;
+  color:var(--text-dim);
+  transition:color .25s, text-shadow .25s;
+}
+.readout .u{
+  font-size:11px;
+  font-weight:500;
+  color:var(--text-dim);
+  margin-left:3px;
+}
+.readout.on .v{
+  color:var(--accent);
+  text-shadow:0 0 18px rgba(255,138,61,0.45);
+}
+.readout.on.cyan .v{
+  color:var(--accent-2);
+  text-shadow:0 0 18px rgba(79,209,197,0.45);
+}
+.readout.on .u{color:var(--text-muted);}
+.readout.small .v{font-size:17px;}
+
+.grid-flag{
+  display:flex; align-items:center; gap:8px;
+  font-family:var(--font-mono);
+  font-size:12px;
+  color:var(--text-dim);
+  padding:10px 14px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  margin-bottom:10px;
+}
+.grid-flag .dot{width:7px; height:7px; border-radius:50%; background:var(--text-dim); flex-shrink:0;}
+.grid-flag.on{color:var(--text); border-color:var(--border-strong);}
+.grid-flag.on .dot{background:var(--accent-2); box-shadow:0 0 8px var(--accent-2);}
+
+.breathing-flag{
+  display:flex; align-items:flex-start; gap:8px;
+  font-size:12.5px;
+  color:var(--warn);
+  padding:10px 14px;
+  border:1px solid rgba(242,201,76,0.3);
+  background:var(--warn-dim);
+  border-radius:8px;
+  margin-bottom:16px;
+  display:none;
+}
+.breathing-flag.on{display:flex;}
+
+.notes{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:16px 18px;
+  margin-top:6px;
+}
+.notes .k{
+  font-family:var(--font-mono);
+  font-size:10px;
+  letter-spacing:0.1em;
+  text-transform:uppercase;
+  color:var(--text-dim);
+  margin-bottom:8px;
+}
+.notes p{font-size:13.5px; color:var(--text-muted); line-height:1.6;}
+.notes p + p{margin-top:8px;}
+.notes b{color:var(--text); font-weight:600;}
+
+.chips{display:flex; flex-wrap:wrap; gap:8px;}
+.chip{
+  font-size:12.5px;
+  padding:8px 13px;
+  border-radius:8px;
+  border:1px solid var(--border-strong);
+  background:var(--surface-2);
+  color:var(--text-muted);
+  cursor:pointer;
+  transition:all .15s;
+  user-select:none;
+}
+.chip:hover{border-color:var(--text-dim);}
+.chip.active{
+  background:var(--accent-dim);
+  border-color:var(--accent);
+  color:var(--accent);
+  font-weight:600;
+}
+
+footer{
+  margin-top:28px;
+  padding-top:20px;
+  border-top:1px solid var(--border);
+  font-size:12px;
+  color:var(--text-dim);
+  line-height:1.6;
+}
+footer b{color:var(--text-muted);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <div class="eyebrow">Generador simulado · uso educativo</div>
+      <h1>Consola <em>RX</em></h1>
+    </div>
+    <div class="tagline">Calculadora de técnica radiográfica — kVp, estación de mA, tiempo, DFP y posicionamiento por región anatómica.</div>
+  </header>
+
+  <button id="installBtn" class="install-btn" hidden>
+    <span class="install-dot"></span> Instalar app
+  </button>
+  <div id="installedTag" class="installed-tag" hidden>✓ Instalada — funciona sin internet</div>
+
+  <div class="grid">
+
+    <div class="panel">
+      <div class="panel-label">01 · Selección de estudio</div>
+
+      <div class="field">
+        <label for="region">Región anatómica</label>
+        <select id="region"></select>
+      </div>
+
+      <div class="field">
+        <label for="proj">Proyección</label>
+        <select id="proj"></select>
+      </div>
+
+      <div class="field">
+        <label>Hábito corporal del paciente</label>
+        <div class="chips" id="habitusChips"></div>
+      </div>
+
+      <div class="field">
+        <label for="thickness">Espesor real de la parte (cm) — opcional</label>
+        <input type="number" id="thickness" placeholder="Ej. 22" min="1" max="60" step="0.5">
+        <div class="hint">Ajusta el kVp con la regla de ±2 kVp por cm respecto al espesor de referencia.</div>
+      </div>
+
+      <button class="generate" id="genBtn">Generar exposición</button>
+    </div>
+
+    <div class="console">
+      <div class="console-head">
+        <div class="panel-label" style="margin-bottom:0;">02 · Lectura de consola</div>
+        <div class="status-tag" id="statusTag">en espera</div>
+      </div>
+
+      <div class="readouts">
+        <div class="readout" id="rKvp">
+          <div class="k">Kilovoltaje</div>
+          <div class="v">—<span class="u">kVp</span></div>
+        </div>
+        <div class="readout cyan" id="rMa">
+          <div class="k">Estación mA</div>
+          <div class="v">—<span class="u">mA</span></div>
+        </div>
+        <div class="readout" id="rTime">
+          <div class="k">Tiempo</div>
+          <div class="v">—</div>
+        </div>
+        <div class="readout small cyan" id="rMas">
+          <div class="k">mAs resultante</div>
+          <div class="v">—<span class="u">mAs</span></div>
+        </div>
+        <div class="readout small" id="rSid">
+          <div class="k">DFP / SID</div>
+          <div class="v">—<span class="u">cm</span></div>
+        </div>
+        <div class="readout small cyan" id="rSidIn">
+          <div class="k">Equivalente</div>
+          <div class="v">—<span class="u">in</span></div>
+        </div>
+      </div>
+
+      <div class="grid-flag" id="gridFlag">
+        <div class="dot"></div>
+        <span id="gridText">Rejilla (bucky): —</span>
+      </div>
+
+      <div class="breathing-flag" id="breathingFlag">
+        ⚠ Técnica de respiración: se eligió la estación de mA más baja a propósito para alargar el tiempo de exposición. El paciente respira superficial y continuamente durante el disparo, difuminando pulmón/costillas y dejando nítida la estructura de interés.
+      </div>
+
+      <div class="notes">
+        <div class="k">Posicionamiento / rotación · rayo central</div>
+        <p id="posNotes">Selecciona una región y proyección, luego presiona <b>Generar exposición</b>.</p>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    <b>Uso educativo, no clínico.</b> Los valores mostrados son técnicas de referencia estándar de radiología general para paciente adulto promedio, adaptadas según hábito corporal. Las estaciones de mA simuladas (50–1000 mA) son genéricas; tu generador real puede tener otras disponibles. No sustituyen el protocolo de tu institución, el manual del equipo, ni el criterio del tecnólogo o radiólogo supervisor. Aplica siempre el principio ALARA y verifica la técnica real contra la tabla de exposición del equipo que estés usando.
+  </footer>
+
+</div>
+
+<script>
+// ---------- DATA ----------
+// motion: 'high' (torax/abdomen erecto), 'med' (columna/cráneo/pelvis), 'low' (extremidades),
+//         'breathing' (técnica de respiración intencional: esternón, torácica lateral)
+const REGIONS = [
+  { id:'torax', name:'Tórax', projections:[
+    { id:'pa', name:'PA', kvp:120, mas:2.5, sid:180, grid:true, refCm:23, motion:'high', cr:'Perpendicular a T7, en bipedestación.', pos:'Mentón elevado, hombros rotados hacia adelante y hacia abajo apoyando el dorso de las manos en las caderas. Sin rotación: distancia esternoclavicular simétrica.' },
+    { id:'ap', name:'AP (portátil / cama)', kvp:75, mas:4, sid:105, grid:false, refCm:23, motion:'high', cr:'Perpendicular, centrado 5 cm bajo la horquilla esternal.', pos:'Paciente semisentado si es posible. Verificar rotación comparando clavículas; evitar lordótica no intencional.' },
+    { id:'lat', name:'Lateral', kvp:120, mas:5, sid:180, grid:true, refCm:33, motion:'high', cr:'Perpendicular a T7, lado de interés cerca del receptor.', pos:'Brazos elevados sobre la cabeza, lateral izquierda por defecto salvo indicación contraria.' }
+  ]},
+  { id:'abdomen', name:'Abdomen', projections:[
+    { id:'ap_sup', name:'AP decúbito supino (KUB)', kvp:75, mas:32, sid:102, grid:true, refCm:21, motion:'med', cr:'Perpendicular a nivel de crestas ilíacas (L4).', pos:'Sin rotación pélvica, EIAS equidistantes al receptor.' },
+    { id:'ap_up', name:'AP en bipedestación', kvp:75, mas:40, sid:102, grid:true, refCm:21, motion:'high', cr:'Perpendicular, 5 cm sobre crestas ilíacas para incluir cúpulas diafragmáticas.', pos:'Paciente de pie, apoyado si es necesario; verificar niveles hidroaéreos.' }
+  ]},
+  { id:'craneo', name:'Cráneo', projections:[
+    { id:'caldwell', name:'AP/PA Caldwell', kvp:80, mas:28, sid:100, grid:true, refCm:19, motion:'med', cr:'15° caudal sobre la línea orbitomeatal (OML), sale por el nasion.', pos:'Nariz y frente contra el receptor (PA), sin rotación: distancia igual de órbitas al borde craneal.' },
+    { id:'lateral', name:'Lateral', kvp:75, mas:20, sid:100, grid:true, refCm:15, motion:'med', cr:'Perpendicular, 5 cm superior al CAE.', pos:'Línea interpupilar perpendicular al receptor, IOML paralela al borde.' },
+    { id:'towne', name:'Towne', kvp:80, mas:36, sid:100, grid:true, refCm:19, motion:'med', cr:'30° caudal respecto a OML (37° si se usa IOML).', pos:'Paciente supino o de pie, mentón flexionado para colocar OML perpendicular al receptor.' }
+  ]},
+  { id:'senos', name:'Senos paranasales', projections:[
+    { id:'waters', name:'Waters (mentonaso)', kvp:80, mas:30, sid:100, grid:true, refCm:21, motion:'med', cr:'OML forma 37° con el receptor; RC perpendicular saliendo por el acantion.', pos:'Boca abierta para visualizar el seno esfenoidal; mentón y nariz en contacto con el receptor, en bipedestación para valorar niveles líquidos.' },
+    { id:'caldwell_senos', name:'Caldwell (frontal/etmoidal)', kvp:76, mas:24, sid:100, grid:true, refCm:19, motion:'med', cr:'15° caudal sobre OML, sale por el nasion.', pos:'Nariz y frente contra el receptor, en bipedestación; sin rotación.' },
+    { id:'lateral', name:'Lateral', kvp:74, mas:16, sid:100, grid:true, refCm:15, motion:'med', cr:'Perpendicular, 2 cm posterior al canto externo del ojo.', pos:'Bipedestación, RIP perpendicular al receptor, para valorar seno esfenoidal y frontal de perfil.' }
+  ]},
+  { id:'cervical', name:'Columna cervical', projections:[
+    { id:'ap', name:'AP axial', kvp:75, mas:16, sid:102, grid:true, refCm:13, motion:'med', cr:'15-20° cefálico, dirigido a C4.', pos:'Mentón ligeramente elevado sin superponer C1-C3 al maxilar.' },
+    { id:'lat', name:'Lateral', kvp:75, mas:10, sid:150, grid:false, refCm:13, motion:'med', cr:'Perpendicular a C4, hombros deprimidos.', pos:'Debe incluir de C1 a T1; usar peso en manos si es necesario para bajar hombros.' },
+    { id:'odontoides', name:'Odontoides (boca abierta)', kvp:75, mas:24, sid:100, grid:true, refCm:13, motion:'med', cr:'Perpendicular al centro de la boca abierta, a nivel de C1-C2.', pos:'Línea entre incisivos y base del cráneo perpendicular al receptor.' }
+  ]},
+  { id:'toracica', name:'Columna torácica', projections:[
+    { id:'ap', name:'AP', kvp:80, mas:30, sid:102, grid:true, refCm:23, motion:'med', cr:'Perpendicular a T7 (ángulo del esternón).', pos:'Sin rotación, apófisis espinosas equidistantes de los pedículos.' },
+    { id:'lat', name:'Lateral', kvp:85, mas:60, sid:102, grid:true, refCm:30, motion:'breathing', cr:'Perpendicular a T7.', pos:'Brazos elevados en ángulo de 90°, rodillas flexionadas para estabilidad. Técnica de respiración superficial para difuminar la trama pulmonar sobre las vértebras.' }
+  ]},
+  { id:'esternon', name:'Esternón', projections:[
+    { id:'rao', name:'RAO (oblicua)', kvp:75, mas:50, sid:100, grid:true, refCm:20, motion:'breathing', cr:'Perpendicular, centrado en el punto medio del esternón.', pos:'Oblicua anterior derecha 15-20°, para proyectar el esternón fuera de la sombra cardíaca y la columna. Respiración superficial y continua durante toda la exposición.' },
+    { id:'lat', name:'Lateral', kvp:74, mas:40, sid:100, grid:true, refCm:28, motion:'med', cr:'Perpendicular, punto medio del esternón.', pos:'Bipedestación u decúbito, brazos hacia atrás, inspiración profunda y apnea para separar esternón de tejido blando.' }
+  ]},
+  { id:'clavicula', name:'Clavícula', projections:[
+    { id:'ap', name:'AP', kvp:70, mas:5, sid:100, grid:false, refCm:12, motion:'low', cr:'Perpendicular al punto medio de la clavícula.', pos:'Erecto o supino, brazo en posición neutra, sin rotación de tórax.' },
+    { id:'ap_axial', name:'AP axial (15-25° cefálico)', kvp:70, mas:5, sid:100, grid:false, refCm:12, motion:'low', cr:'15-25° cefálico, centrado en el punto medio de la clavícula.', pos:'Proyecta la clavícula por encima de costillas y escápula para reducir superposición.' }
+  ]},
+  { id:'lumbar', name:'Columna lumbar', projections:[
+    { id:'ap', name:'AP', kvp:80, mas:50, sid:102, grid:true, refCm:24, motion:'med', cr:'Perpendicular a L3 (borde costal inferior).', pos:'Rodillas ligeramente flexionadas, sin rotación pélvica.' },
+    { id:'lat', name:'Lateral', kvp:90, mas:85, sid:102, grid:true, refCm:33, motion:'med', cr:'Perpendicular a L3, 5 cm posterior a la cresta ilíaca.', pos:'Decúbito lateral con flexión de cadera y rodillas para nivelar columna.' },
+    { id:'l5s1', name:'L5-S1 lateral (spot)', kvp:95, mas:100, sid:102, grid:true, refCm:33, motion:'med', cr:'8° cefálico (mujer) o 5° caudal (hombre), centrado 6 cm inferior a la cresta ilíaca.', pos:'Alinear plano coronal medio; usar marcas de referencia palpables.' }
+  ]},
+  { id:'sacro_coxis', name:'Sacro / coxis', projections:[
+    { id:'ap_axial_sacro', name:'AP axial sacro', kvp:80, mas:45, sid:100, grid:true, refCm:22, motion:'med', cr:'15° cefálico, centrado 5 cm superior a la sínfisis púbica.', pos:'Decúbito supino, sin rotación pélvica.' },
+    { id:'ap_axial_coxis', name:'AP axial coxis', kvp:78, mas:35, sid:100, grid:true, refCm:20, motion:'med', cr:'10° caudal, centrado 5 cm superior a la sínfisis púbica.', pos:'Vejiga vacía preferible; sin rotación pélvica.' },
+    { id:'lateral', name:'Lateral (sacro y coxis combinado)', kvp:85, mas:60, sid:100, grid:true, refCm:30, motion:'med', cr:'Perpendicular, 8-9 cm posterior e inferior a la EIAS.', pos:'Decúbito lateral, rodillas flexionadas para estabilidad.' }
+  ]},
+  { id:'pelvis', name:'Pelvis', projections:[
+    { id:'ap', name:'AP', kvp:80, mas:38, sid:102, grid:true, refCm:20, motion:'med', cr:'Perpendicular, 5 cm inferior a EIAS en línea media.', pos:'Piernas en rotación interna 15-20° para proyectar cuellos femorales sin acortamiento.' }
+  ]},
+  { id:'cadera', name:'Cadera', projections:[
+    { id:'ap', name:'AP', kvp:80, mas:38, sid:100, grid:true, refCm:17, motion:'med', cr:'Perpendicular al cuello femoral (punto medio entre EIAS y sínfisis).', pos:'Rotación interna del miembro 15-20° salvo sospecha de fractura.' },
+    { id:'lat_frog', name:'Lateral (rana / axial)', kvp:80, mas:45, sid:100, grid:true, refCm:17, motion:'med', cr:'Perpendicular al cuello femoral.', pos:'Cadera y rodilla flexionadas, planta del pie contra la rodilla contraria (si no hay contraindicación).' }
+  ]},
+  { id:'atm', name:'ATM (temporomandibular)', projections:[
+    { id:'cerrada', name:'Transcraneal lateral, boca cerrada', kvp:72, mas:15, sid:100, grid:true, refCm:15, motion:'med', cr:'25° caudal, dirigido a la ATM más cercana al receptor.', pos:'Cabeza en lateral verdadera, ATM de interés más próxima al receptor.' },
+    { id:'abierta', name:'Transcraneal lateral, boca abierta', kvp:72, mas:15, sid:100, grid:true, refCm:15, motion:'med', cr:'25° caudal, dirigido a la ATM más cercana al receptor.', pos:'Mismo posicionamiento que boca cerrada; comparar el desplazamiento condilar entre ambas proyecciones.' }
+  ]},
+  { id:'hombro', name:'Hombro', projections:[
+    { id:'ap', name:'AP (rotación neutra/externa/interna)', kvp:70, mas:6, sid:100, grid:true, refCm:14, motion:'low', cr:'Perpendicular a la apófisis coracoides.', pos:'La rotación del brazo (no del cuerpo) define la proyección: externa expone tuberosidad mayor de perfil, interna expone tuberosidad menor.' },
+    { id:'y_view', name:'Escapular Y', kvp:75, mas:20, sid:100, grid:true, refCm:14, motion:'med', cr:'Perpendicular al borde medial de la escápula.', pos:'Cuerpo rotado 60-70° respecto al receptor, brazo afectado relajado al costado.' }
+  ]},
+  { id:'humero', name:'Húmero', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:66, mas:6, sid:100, grid:false, refCm:11, motion:'low', cr:'Perpendicular al punto medio de la diáfisis.', pos:'Incluir articulación proximal y distal; rotar solo el brazo, no el cuerpo, entre AP y lateral.' }
+  ]},
+  { id:'codo', name:'Codo', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:64, mas:4, sid:100, grid:false, refCm:7, motion:'low', cr:'Perpendicular al pliegue del codo.', pos:'Extensión completa para AP; flexión de 90° para lateral con mano en posición lateral verdadera.' }
+  ]},
+  { id:'antebrazo', name:'Antebrazo', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:62, mas:4, sid:100, grid:false, refCm:7, motion:'low', cr:'Punto medio del antebrazo.', pos:'Incluir muñeca y codo en ambas proyecciones.' }
+  ]},
+  { id:'muneca', name:'Muñeca', projections:[
+    { id:'pa_lat_obl', name:'PA / Lateral / Oblicua', kvp:60, mas:3, sid:100, grid:false, refCm:4, motion:'low', cr:'Perpendicular al hueso grande (carpo medio).', pos:'Oblicua a 45° para despejar huesos del carpo; lateral en posición neutra.' }
+  ]},
+  { id:'mano', name:'Mano', projections:[
+    { id:'pa_obl_lat', name:'PA / Oblicua / Lateral', kvp:58, mas:2.5, sid:100, grid:false, refCm:3, motion:'low', cr:'Perpendicular a la 3ª articulación metacarpofalángica.', pos:'Oblicua apoyada sobre dedos en abanico a 45°; lateral en "mano de escritor" para superponer metacarpianos.' }
+  ]},
+  { id:'femur', name:'Fémur', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:80, mas:20, sid:100, grid:true, refCm:15, motion:'med', cr:'Punto medio de la diáfisis femoral.', pos:'Incluir cadera o rodilla según sospecha clínica; nunca ambas articulaciones distantes sin dos exposiciones.' }
+  ]},
+  { id:'rodilla', name:'Rodilla', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:70, mas:6, sid:100, grid:false, refCm:12, motion:'low', cr:'0.5 cm bajo el vértice de la rótula.', pos:'Rotación interna leve de 3-5° para AP; lateral con flexión de 20-30° y rótula perpendicular al receptor.' }
+  ]},
+  { id:'pierna', name:'Pierna (tibia-peroné)', projections:[
+    { id:'ap_lat', name:'AP / Lateral', kvp:68, mas:6, sid:100, grid:false, refCm:11, motion:'low', cr:'Punto medio entre rodilla y tobillo.', pos:'Incluir ambas articulaciones adyacentes.' }
+  ]},
+  { id:'tobillo', name:'Tobillo', projections:[
+    { id:'ap_lat_mor', name:'AP / Lateral / Mortaja (oblicua 15-20°)', kvp:62, mas:4, sid:100, grid:false, refCm:8, motion:'low', cr:'Punto medio entre maléolos.', pos:'Mortaja con rotación interna de 15-20° para exponer el espacio articular sin superposición del peroné.' }
+  ]},
+  { id:'pie', name:'Pie', projections:[
+    { id:'ap_obl_lat', name:'AP / Oblicua / Lateral', kvp:58, mas:4, sid:100, grid:false, refCm:6, motion:'low', cr:'Base del tercer metatarsiano.', pos:'Oblicua medial a 30°; lateral en apoyo lateral verdadero incluyendo tobillo.' }
+  ]}
+];
+
+const HABITUS = [
+  { id:'ped_peq', label:'Pediátrico (0-6 años)', kvpDelta:-18, masMult:0.22, note:'Reduce al mínimo posible y prioriza inmovilización sobre aumento de técnica. Verifica protocolo pediátrico del servicio.' },
+  { id:'ped_esc', label:'Pediátrico (7-12 años)', kvpDelta:-10, masMult:0.5, note:'Ajusta según colaboración del paciente; considera técnica de respiración suspendida si aplica.' },
+  { id:'astenico', label:'Asténico / delgado', kvpDelta:-6, masMult:0.7, forceGrid:null },
+  { id:'hiposttenico', label:'Hiposténico', kvpDelta:-3, masMult:0.85, forceGrid:null },
+  { id:'estenico', label:'Esténico / promedio', kvpDelta:0, masMult:1, forceGrid:null },
+  { id:'hiperstenico', label:'Hiperesténico / robusto', kvpDelta:6, masMult:1.35, forceGrid:true },
+  { id:'bariatrico', label:'Bariátrico', kvpDelta:14, masMult:1.9, forceGrid:true, note:'Evalúa si el equipo permite suficiente mA/tiempo; considera repetir con técnica manual y valorar necesidad de vistas adicionales.' }
+];
+
+// Estaciones de mA típicas de un generador genérico
+const MA_STATIONS = [50, 100, 150, 200, 300, 400, 500, 630, 800, 1000];
+const MOTION_THRESHOLD = { high:0.02, med:0.1, low:0.5 };
+
+function selectStation(mas, motion){
+  if(motion === 'breathing'){
+    const mA = MA_STATIONS[0];
+    return { mA, time: mas / mA, breathing:true };
+  }
+  const threshold = MOTION_THRESHOLD[motion] || 0.1;
+  for(const mA of MA_STATIONS){
+    const t = mas / mA;
+    if(t <= threshold) return { mA, time:t, breathing:false };
+  }
+  const mA = MA_STATIONS[MA_STATIONS.length - 1];
+  return { mA, time: mas / mA, breathing:false };
+}
+
+function formatTime(t){
+  if(t >= 1) return { text: t.toFixed(2), unit:'s' };
+  const ms = t * 1000;
+  if(ms >= 10) return { text: Math.round(ms).toString(), unit:'ms' };
+  return { text: ms.toFixed(1), unit:'ms' };
+}
+
+// ---------- STATE ----------
+let selectedHabitus = 'estenico';
+
+// ---------- DOM ----------
+const regionSel = document.getElementById('region');
+const projSel = document.getElementById('proj');
+const chipsWrap = document.getElementById('habitusChips');
+const thicknessInput = document.getElementById('thickness');
+const genBtn = document.getElementById('genBtn');
+const statusTag = document.getElementById('statusTag');
+
+function populateRegions(){
+  REGIONS.forEach(r=>{
+    const opt = document.createElement('option');
+    opt.value = r.id; opt.textContent = r.name;
+    regionSel.appendChild(opt);
+  });
+  populateProjections();
+}
+
+function populateProjections(){
+  projSel.innerHTML = '';
+  const region = REGIONS.find(r=>r.id===regionSel.value);
+  region.projections.forEach(p=>{
+    const opt = document.createElement('option');
+    opt.value = p.id; opt.textContent = p.name;
+    projSel.appendChild(opt);
+  });
+}
+
+function populateChips(){
+  HABITUS.forEach(h=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (h.id===selectedHabitus ? ' active' : '');
+    chip.textContent = h.label;
+    chip.dataset.id = h.id;
+    chip.addEventListener('click', ()=>{
+      selectedHabitus = h.id;
+      document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+    chipsWrap.appendChild(chip);
+  });
+}
+
+regionSel.addEventListener('change', populateProjections);
+
+function calculate(){
+  const region = REGIONS.find(r=>r.id===regionSel.value);
+  const proj = region.projections.find(p=>p.id===projSel.value);
+  const hab = HABITUS.find(h=>h.id===selectedHabitus);
+
+  let kvp = proj.kvp + hab.kvpDelta;
+  let mas = proj.mas * hab.masMult;
+
+  const cmVal = parseFloat(thicknessInput.value);
+  if(!isNaN(cmVal) && cmVal > 0){
+    const delta = cmVal - proj.refCm;
+    kvp += Math.round(delta * 2);
+  }
+
+  kvp = Math.max(40, Math.round(kvp));
+  mas = Math.round(mas * 10) / 10;
+  if(mas < 0.5) mas = 0.5;
+
+  const station = selectStation(mas, proj.motion);
+  const masReal = Math.round(station.mA * station.time * 100) / 100;
+  const timeFmt = formatTime(station.time);
+
+  const useGrid = hab.forceGrid === null || hab.forceGrid === undefined ? proj.grid : (hab.forceGrid || proj.grid);
+  const sidCm = proj.sid;
+  const sidIn = Math.round(sidCm / 2.54);
+
+  statusTag.textContent = station.breathing ? 'respiración' : 'exposición activa';
+  statusTag.classList.remove('live','breathing');
+  statusTag.classList.add(station.breathing ? 'breathing' : 'live');
+
+  const rKvp = document.getElementById('rKvp');
+  const rMa = document.getElementById('rMa');
+  const rTime = document.getElementById('rTime');
+  const rMas = document.getElementById('rMas');
+  const rSid = document.getElementById('rSid');
+  const rSidIn = document.getElementById('rSidIn');
+
+  rKvp.querySelector('.v').innerHTML = kvp + '<span class="u">kVp</span>';
+  rMa.querySelector('.v').innerHTML = station.mA + '<span class="u">mA</span>';
+  rTime.querySelector('.v').innerHTML = timeFmt.text + '<span class="u">' + timeFmt.unit + '</span>';
+  rMas.querySelector('.v').innerHTML = masReal + '<span class="u">mAs</span>';
+  rSid.querySelector('.v').innerHTML = sidCm + '<span class="u">cm</span>';
+  rSidIn.querySelector('.v').innerHTML = sidIn + '<span class="u">in</span>';
+
+  [rKvp, rMa, rTime, rMas, rSid, rSidIn].forEach(el=>{
+    el.classList.remove('on');
+    void el.offsetWidth;
+    el.classList.add('on');
+  });
+
+  const gridFlag = document.getElementById('gridFlag');
+  const gridText = document.getElementById('gridText');
+  gridFlag.classList.toggle('on', useGrid);
+  gridText.textContent = 'Rejilla (bucky): ' + (useGrid ? 'sí, usar rejilla' : 'no necesaria (mesa/tabletop sin rejilla)');
+
+  document.getElementById('breathingFlag').classList.toggle('on', station.breathing);
+
+  let notesHtml = `<p><b>Rayo central:</b> ${proj.cr}</p><p><b>Posicionamiento / rotación:</b> ${proj.pos}</p>`;
+  if(hab.note){
+    notesHtml += `<p><b>Nota por hábito corporal:</b> ${hab.note}</p>`;
+  }
+  if(!isNaN(cmVal) && cmVal > 0){
+    notesHtml += `<p><b>Ajuste por espesor:</b> referencia ${proj.refCm} cm, ingresado ${cmVal} cm → kVp ajustado en consecuencia.</p>`;
+  }
+  document.getElementById('posNotes').innerHTML = notesHtml;
+}
+
+genBtn.addEventListener('click', calculate);
+
+populateRegions();
+populateChips();
+
+// ---------- PWA: instalación y modo offline ----------
+const installBtn = document.getElementById('installBtn');
+const installedTag = document.getElementById('installedTag');
+let deferredPrompt = null;
+
+function isStandalone(){
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+if(isStandalone()){
+  installedTag.hidden = false;
+} else {
+  window.addEventListener('beforeinstallprompt', (e)=>{
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.hidden = false;
+  });
+
+  installBtn.addEventListener('click', async ()=>{
+    if(!deferredPrompt) return;
+    installBtn.hidden = true;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+  });
+
+  window.addEventListener('appinstalled', ()=>{
+    installBtn.hidden = true;
+    installedTag.hidden = false;
+  });
+}
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('sw.js').catch(err=>{
+      console.warn('No se pudo registrar el service worker:', err);
+    });
+  });
+}
+</script>
+</body>
+</html>
